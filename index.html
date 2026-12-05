@@ -276,6 +276,7 @@ input.formula {
   <button class="active" onclick="showTab('bordro')">Bordro</button>
   <button onclick="showTab('ozet')">Özet</button>
   <button onclick="showTab('arsiv')">Arşiv</button>
+  <button onclick="showTab('borctakip')">Borç Takip</button>
   <button onclick="showTab('personelrapor')">Personel Rapor</button>
 </div>
 
@@ -361,6 +362,19 @@ input.formula {
   <div class="card" style="padding:20px;">
     <h3>Arşivlenmiş Aylar</h3>
     <div id="arsivList"></div>
+  </div>
+</div>
+<div id="tab-borctakip" style="display:none;">
+  <div class="controls">
+    <select id="btPersonel" onchange="renderBorcTakip()">
+      <option value="">Personel seç</option>
+    </select>
+    <button onclick="addBorc()" class="secondary">+ Borç Ekle</button>
+    <button onclick="addTahsilat()" class="secondary">+ Tahsilat Ekle</button>
+  </div>
+  <div class="summary-grid" id="btSummary"></div>
+  <div class="card" style="overflow-x:auto; margin-top:20px;">
+    <div id="btTable"></div>
   </div>
 </div>
 <div id="tab-personelrapor" style="display:none;">
@@ -1091,7 +1105,7 @@ function arsivle() {
 }
 
 function showTab(tab) {
-  ['bordro','ozet','arsiv','subeler','personelrapor'].forEach(t => {
+  ['bordro','ozet','arsiv','subeler','personelrapor','borctakip'].forEach(t => {
     const el = document.getElementById('tab-' + t);
     if (el) el.style.display = t === tab ? 'block' : 'none';
   });
@@ -1100,6 +1114,7 @@ function showTab(tab) {
   if (tab === 'arsiv') renderArsiv();
   if (tab === 'ozet') { renderSummary(); updateYearlySubeSelect(); renderYearly(); }
   if (tab === 'personelrapor') { updatePRSubeSelect(); updatePersonelSelect(); loadPersonelRapor(); }
+  if (tab === 'borctakip') { updateBTPersonelSelect(); renderBorcTakip(); }
 }
 
 function renderSummary() {
@@ -1660,6 +1675,135 @@ function exportPersonelRaporPDF() {
   doc.save(`${person}_${year}_rapor.pdf`);
 }
 
+function ensureBorcData() {
+  if (!data.borcTakip) data.borcTakip = [];
+}
+
+function updateBTPersonelSelect() {
+  const sel = document.getElementById('btPersonel');
+  if (!sel) return;
+  const current = sel.value;
+  const names = new Set();
+  // Collect from current and archives
+  const collect = (list) => (list || []).forEach(p => names.add(p.ad));
+  collect(data.aylar?.current?.personeller);
+  if (data.arsivler) Object.values(data.arsivler).forEach(a => collect(a.personeller));
+  const sorted = Array.from(names).sort();
+  sel.innerHTML = '<option value="">Personel seç</option>' + sorted.map(n => `<option>${n}</option>`).join('');
+  if (current) sel.value = current;
+}
+
+function addBorc() {
+  ensureBorcData();
+  const personel = document.getElementById('btPersonel')?.value;
+  if (!personel) { alert('Önce personel seçin'); return; }
+  const tutar = parseFloat(prompt('Borç tutarı:'));
+  if (!tutar || tutar <= 0) return;
+  const paraBirimi = prompt('Para birimi (TL, USD, EUR...):', 'TL') || 'TL';
+  const vade = prompt('Vade (Kısa / Uzun):', 'Kısa') || 'Kısa';
+  const aciklama = prompt('Açıklama (opsiyonel):') || '';
+  data.borcTakip.push({
+    id: Date.now(),
+    personel,
+    tip: 'borc',
+    tutar,
+    paraBirimi: paraBirimi.toUpperCase(),
+    vade,
+    aciklama,
+    tarih: new Date().toISOString().slice(0,10)
+  });
+  save();
+  renderBorcTakip();
+}
+
+function addTahsilat() {
+  ensureBorcData();
+  const personel = document.getElementById('btPersonel')?.value;
+  if (!personel) { alert('Önce personel seçin'); return; }
+  const tutar = parseFloat(prompt('Tahsilat tutarı:'));
+  if (!tutar || tutar <= 0) return;
+  const paraBirimi = prompt('Para birimi (TL, USD, EUR...):', 'TL') || 'TL';
+  const aciklama = prompt('Açıklama (opsiyonel):') || '';
+  data.borcTakip.push({
+    id: Date.now(),
+    personel,
+    tip: 'tahsilat',
+    tutar,
+    paraBirimi: paraBirimi.toUpperCase(),
+    aciklama,
+    tarih: new Date().toISOString().slice(0,10)
+  });
+  save();
+  renderBorcTakip();
+}
+
+function renderBorcTakip() {
+  ensureBorcData();
+  const personel = document.getElementById('btPersonel')?.value || '';
+  const summary = document.getElementById('btSummary');
+  const table = document.getElementById('btTable');
+  if (!personel) {
+    if (summary) summary.innerHTML = '<p style="padding:20px;">Personel seçin.</p>';
+    if (table) table.innerHTML = '';
+    return;
+  }
+  const list = data.borcTakip.filter(b => b.personel === personel);
+  // Group by currency
+  const byCurr = {};
+  list.forEach(item => {
+    const curr = item.paraBirimi || 'TL';
+    if (!byCurr[curr]) byCurr[curr] = { verilen: 0, alinan: 0 };
+    if (item.tip === 'borc') byCurr[curr].verilen += item.tutar;
+    else byCurr[curr].alinan += item.tutar;
+  });
+  summary.innerHTML = Object.keys(byCurr).map(curr => {
+    const v = byCurr[curr].verilen;
+    const a = byCurr[curr].alinan;
+    const kalan = v - a;
+    return `
+      <div class="summary-card">
+        <h3>${curr}</h3>
+        <div>Verilen: ${v.toLocaleString('tr-TR')}</div>
+        <div>Alınan: ${a.toLocaleString('tr-TR')}</div>
+        <div class="value">Kalan: ${kalan.toLocaleString('tr-TR')}</div>
+      </div>
+    `;
+  }).join('') || '<p>Kayıt yok.</p>';
+
+  let rows = list.map((item, i) => `
+    <tr style="background:${i%2===0?'#fafbff':'white'};">
+      <td>${item.tarih}</td>
+      <td>${item.tip === 'borc' ? 'Borç' : 'Tahsilat'}</td>
+      <td>${item.tutar.toLocaleString('tr-TR')} ${item.paraBirimi}</td>
+      <td>${item.vade || '-'}</td>
+      <td style="text-align:left;">${item.aciklama || ''}</td>
+      <td><button onclick="deleteBorc(${item.id})" class="danger" style="padding:4px 8px; font-size:11px;">Sil</button></td>
+    </tr>
+  `).join('');
+  table.innerHTML = `
+    <table style="width:100%; font-size:13px; border-collapse:collapse;">
+      <thead>
+        <tr style="background:#1F4E79; color:white;">
+          <th>Tarih</th>
+          <th>Tip</th>
+          <th>Tutar</th>
+          <th>Vade</th>
+          <th style="text-align:left;">Açıklama</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function deleteBorc(id) {
+  if (!confirm('Bu kaydı silmek istiyor musun?')) return;
+  data.borcTakip = data.borcTakip.filter(b => b.id !== id);
+  save();
+  renderBorcTakip();
+}
+
 function forceReload() {
   // Cache'i bypass ederek yenile
   const url = new URL(window.location.href);
@@ -1681,4 +1825,5 @@ if ('serviceWorker' in navigator) {
 
 </body>
 </html>
+
 
