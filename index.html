@@ -366,6 +366,9 @@ input.formula {
 </div>
 <div id="tab-borctakip" style="display:none;">
   <div class="controls">
+    <select id="btSube" onchange="updateBTPersonelSelect(); renderBorcTakip();">
+      <option value="">Tüm Şubeler</option>
+    </select>
     <select id="btPersonel" onchange="renderBorcTakip()">
       <option value="">Personel seç</option>
     </select>
@@ -1114,7 +1117,7 @@ function showTab(tab) {
   if (tab === 'arsiv') renderArsiv();
   if (tab === 'ozet') { renderSummary(); updateYearlySubeSelect(); renderYearly(); }
   if (tab === 'personelrapor') { updatePRSubeSelect(); updatePersonelSelect(); loadPersonelRapor(); }
-  if (tab === 'borctakip') { updateBTPersonelSelect(); renderBorcTakip(); }
+  if (tab === 'borctakip') { updateBTSubeSelect(); updateBTPersonelSelect(); renderBorcTakip(); }
 }
 
 function renderSummary() {
@@ -1680,16 +1683,29 @@ function ensureBorcData() {
 }
 
 function updateBTPersonelSelect() {
+  const sube = document.getElementById('btSube')?.value || '';
   const sel = document.getElementById('btPersonel');
   if (!sel) return;
   const current = sel.value;
   const names = new Set();
-  // Collect from current and archives
-  const collect = (list) => (list || []).forEach(p => names.add(p.ad));
+  const collect = (list) => {
+    (list || []).forEach(p => {
+      if (!sube || p.sube === sube) names.add(p.ad);
+    });
+  };
   collect(data.aylar?.current?.personeller);
   if (data.arsivler) Object.values(data.arsivler).forEach(a => collect(a.personeller));
   const sorted = Array.from(names).sort();
   sel.innerHTML = '<option value="">Personel seç</option>' + sorted.map(n => `<option>${n}</option>`).join('');
+  if (current && sorted.includes(current)) sel.value = current;
+  else sel.value = '';
+}
+
+function updateBTSubeSelect() {
+  const sel = document.getElementById('btSube');
+  if (!sel) return;
+  const current = sel.value;
+  sel.innerHTML = '<option value="">Tüm Şubeler</option>' + (data.subeler || []).map(s => `<option>${s}</option>`).join('');
   if (current) sel.value = current;
 }
 
