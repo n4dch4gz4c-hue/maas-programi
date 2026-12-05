@@ -370,7 +370,7 @@ input.formula {
       <option value="">Tüm Şubeler</option>
     </select>
     <select id="btPersonel" onchange="renderBorcTakip()">
-      <option value="">Personel seç</option>
+      <option value="">Tüm Borçlular</option>
     </select>
     <button onclick="addBorc()" class="secondary">+ Borç Ekle</button>
     <button onclick="addTahsilat()" class="secondary">+ Tahsilat Ekle</button>
@@ -1687,18 +1687,66 @@ function updateBTPersonelSelect() {
   const sel = document.getElementById('btPersonel');
   if (!sel) return;
   const current = sel.value;
-  const names = new Set();
+  ensureBorcData();
+  // Get all people who have any borç/tahsilat
+  const debtorNames = new Set(data.borcTakip.map(b => b.personel));
+  const allNames = new Set();
   const collect = (list) => {
     (list || []).forEach(p => {
-      if (!sube || p.sube === sube) names.add(p.ad);
+      if (!sube || p.sube === sube) allNames.add(p.ad);
     });
   };
   collect(data.aylar?.current?.personeller);
   if (data.arsivler) Object.values(data.arsivler).forEach(a => collect(a.personeller));
-  const sorted = Array.from(names).sort();
-  sel.innerHTML = '<option value="">Personel seç</option>' + sorted.map(n => `<option>${n}</option>`).join('');
-  if (current && sorted.includes(current)) sel.value = current;
-  else sel.value = '';
+
+  // Prioritize debtors
+  const debtors = Array.from(debtorNames).filter(n => allNames.has(n) || !sube).sort();
+  const others = Array.from(allNames).filter(n => !debtorNames.has(n)).sort();
+
+  let html = '<option value="">Tüm Borçlular</option>';
+  if (debtors.length) {
+    html += '<optgroup label="Borçlular">' + debtors.map(n => `<option>${n}</option>`).join('') + '</optgroup>';
+  }
+  if (others.length) {
+    html += '<optgroup label="Diğer Personel">' + others.map(n => `<option>${n}</option>`).join('') + '</optgroup>';
+  }
+  sel.innerHTML = html;
+  if (current) sel.value = current;
+}
+
+function addBorc() {
+  ensureBorcData();
+  const personel = document.getElementById('btPersonel')?.value;
+  if (!personel) { alert('Önce personel seçin'); return; }
+  const tutarStr = prompt('Borç tutarı:');
+  const tutar = parseFloat(tutarStr);
+  if (!tutar || tutar <= 0) return;
+
+  const paraBirimi = prompt('Para birimi seç:\n1. TL\n2. USD\n3. EUR\n4. Diğer (yaz)', '1');
+  let curr = 'TL';
+  if (paraBirimi === '2') curr = 'USD';
+  else if (paraBirimi === '3') curr = 'EUR';
+  else if (paraBirimi === '4') curr = (prompt('Para birimi kodu (ör: GBP):') || 'TL').toUpperCase();
+  else curr = 'TL';
+
+  const vadeSec = prompt('Vade (ay):\n1. 5 ay\n2. 7 ay\n3. 8 ay\n4. 12 ay\n5. 24 ay', '4');
+  const vadeMap = { '1': '5 ay', '2': '7 ay', '3': '8 ay', '4': '12 ay', '5': '24 ay' };
+  const vade = vadeMap[vadeSec] || '12 ay';
+
+  const aciklama = prompt('Açıklama (opsiyonel):') || '';
+  data.borcTakip.push({
+    id: Date.now(),
+    personel,
+    tip: 'borc',
+    tutar,
+    paraBirimi: curr,
+    vade,
+    aciklama,
+    tarih: new Date().toISOString().slice(0,10)
+  });
+  save();
+  renderBorcTakip();
+  updateBTPersonelSelect();
 }
 
 function updateBTSubeSelect() {
@@ -1736,21 +1784,30 @@ function addTahsilat() {
   ensureBorcData();
   const personel = document.getElementById('btPersonel')?.value;
   if (!personel) { alert('Önce personel seçin'); return; }
-  const tutar = parseFloat(prompt('Tahsilat tutarı:'));
+  const tutarStr = prompt('Tahsilat tutarı:');
+  const tutar = parseFloat(tutarStr);
   if (!tutar || tutar <= 0) return;
-  const paraBirimi = prompt('Para birimi (TL, USD, EUR...):', 'TL') || 'TL';
+
+  const paraBirimi = prompt('Para birimi seç:\n1. TL\n2. USD\n3. EUR\n4. Diğer (yaz)', '1');
+  let curr = 'TL';
+  if (paraBirimi === '2') curr = 'USD';
+  else if (paraBirimi === '3') curr = 'EUR';
+  else if (paraBirimi === '4') curr = (prompt('Para birimi kodu (ör: GBP):') || 'TL').toUpperCase();
+  else curr = 'TL';
+
   const aciklama = prompt('Açıklama (opsiyonel):') || '';
   data.borcTakip.push({
     id: Date.now(),
     personel,
     tip: 'tahsilat',
     tutar,
-    paraBirimi: paraBirimi.toUpperCase(),
+    paraBirimi: curr,
     aciklama,
     tarih: new Date().toISOString().slice(0,10)
   });
   save();
   renderBorcTakip();
+  updateBTPersonelSelect();
 }
 
 function renderBorcTakip() {
@@ -1758,36 +1815,51 @@ function renderBorcTakip() {
   const personel = document.getElementById('btPersonel')?.value || '';
   const summary = document.getElementById('btSummary');
   const table = document.getElementById('btTable');
-  if (!personel) {
-    if (summary) summary.innerHTML = '<p style="padding:20px;">Personel seçin.</p>';
+
+  let list = data.borcTakip;
+  if (personel) {
+    list = list.filter(b => b.personel === personel);
+  } else {
+    // Show only people who have debts when "Tüm Borçlular"
+    const debtorSet = new Set();
+    data.borcTakip.forEach(b => {
+      const curr = b.paraBirimi || 'TL';
+      // Simple check: if has any positive remaining later
+      debtorSet.add(b.personel);
+    });
+    list = list.filter(b => debtorSet.has(b.personel));
+  }
+
+  if (list.length === 0) {
+    if (summary) summary.innerHTML = '<p style="padding:20px;">Borç kaydı yok.</p>';
     if (table) table.innerHTML = '';
     return;
   }
-  const list = data.borcTakip.filter(b => b.personel === personel);
-  // Group by currency
-  const byCurr = {};
+
+  // Group by person + currency for summary
+  const byPersonCurr = {};
   list.forEach(item => {
-    const curr = item.paraBirimi || 'TL';
-    if (!byCurr[curr]) byCurr[curr] = { verilen: 0, alinan: 0 };
-    if (item.tip === 'borc') byCurr[curr].verilen += item.tutar;
-    else byCurr[curr].alinan += item.tutar;
+    const key = item.personel + '|' + (item.paraBirimi || 'TL');
+    if (!byPersonCurr[key]) byPersonCurr[key] = { personel: item.personel, curr: item.paraBirimi || 'TL', verilen: 0, alinan: 0 };
+    if (item.tip === 'borc') byPersonCurr[key].verilen += item.tutar;
+    else byPersonCurr[key].alinan += item.tutar;
   });
-  summary.innerHTML = Object.keys(byCurr).map(curr => {
-    const v = byCurr[curr].verilen;
-    const a = byCurr[curr].alinan;
-    const kalan = v - a;
+
+  summary.innerHTML = Object.values(byPersonCurr).map(g => {
+    const kalan = g.verilen - g.alinan;
     return `
       <div class="summary-card">
-        <h3>${curr}</h3>
-        <div>Verilen: ${v.toLocaleString('tr-TR')}</div>
-        <div>Alınan: ${a.toLocaleString('tr-TR')}</div>
+        <h3>${g.personel} (${g.curr})</h3>
+        <div>Verilen: ${g.verilen.toLocaleString('tr-TR')}</div>
+        <div>Alınan: ${g.alinan.toLocaleString('tr-TR')}</div>
         <div class="value">Kalan: ${kalan.toLocaleString('tr-TR')}</div>
       </div>
     `;
-  }).join('') || '<p>Kayıt yok.</p>';
+  }).join('');
 
   let rows = list.map((item, i) => `
     <tr style="background:${i%2===0?'#fafbff':'white'};">
+      <td>${item.personel}</td>
       <td>${item.tarih}</td>
       <td>${item.tip === 'borc' ? 'Borç' : 'Tahsilat'}</td>
       <td>${item.tutar.toLocaleString('tr-TR')} ${item.paraBirimi}</td>
@@ -1800,6 +1872,7 @@ function renderBorcTakip() {
     <table style="width:100%; font-size:13px; border-collapse:collapse;">
       <thead>
         <tr style="background:#1F4E79; color:white;">
+          <th>Personel</th>
           <th>Tarih</th>
           <th>Tip</th>
           <th>Tutar</th>
