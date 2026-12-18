@@ -460,9 +460,9 @@ function loadMonth() {
   });
 
 
-    // Taksim Pide personel listesini tamamen sil ve doğru listeyi sıfırdan yaz
-  if (typeof taksimPideInit !== "undefined" && data.aylar && data.aylar.current) {
-    const onceki = (data.aylar.current.personeller || []).filter(p => p.sube === "Taksim Pide").length;
+      // Taksim Pide: sadece bir kere sil ve doğru listeyi yaz (döngüyü önlemek için save yok)
+  if (!window.taksimPideFixed && typeof taksimPideInit !== "undefined" && data.aylar && data.aylar.current) {
+    window.taksimPideFixed = true;
     data.aylar.current.personeller = (data.aylar.current.personeller || []).filter(p => p.sube !== "Taksim Pide");
     taksimPideInit.forEach(p => {
       data.aylar.current.personeller.push({
@@ -471,8 +471,8 @@ function loadMonth() {
         sube: "Taksim Pide"
       });
     });
-    console.log("Taksim Pide silindi ve sıfırdan yazıldı. Eski:", onceki, "Yeni:", taksimPideInit.length);
-    if (typeof save === "function") save();
+    console.log("Taksim Pide bir kere sıfırlandı ve doğru isimler yazıldı");
+    // save() burada çağrılmıyor - döngü yapmasın diye
   }
 
   // Taksim Büfe (yoksa ekle)
