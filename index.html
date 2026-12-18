@@ -461,7 +461,6 @@ function loadMonth() {
 
 
   // Taksim Pide ve Büfe listelerini ekle (şubede hiç personel yoksa)
-  const ay = getCurrentMonth();
   const hasPide = data.aylar.current.personeller.some(p => p.sube === "Taksim Pide");
   const hasBufe = data.aylar.current.personeller.some(p => p.sube === "Taksim Büfe");
   if (!hasPide && typeof taksimPideInit !== "undefined") {
