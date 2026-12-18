@@ -460,15 +460,17 @@ function loadMonth() {
   });
 
 
-  // Taksim Pide ve Büfe listelerini ekle (şubede hiç personel yoksa)
-  const hasPide = data.aylar.current.personeller.some(p => p.sube === "Taksim Pide");
-  const hasBufe = data.aylar.current.personeller.some(p => p.sube === "Taksim Büfe");
-  if (!hasPide && typeof taksimPideInit !== "undefined") {
+  // Taksim Pide listesini her zaman düzgün isimlerle yenile (bozuk karakterleri temizle)
+  if (typeof taksimPideInit !== "undefined") {
+    data.aylar.current.personeller = data.aylar.current.personeller.filter(p => p.sube !== "Taksim Pide");
     taksimPideInit.forEach(p => {
       data.aylar.current.personeller.push({...p, id: Date.now() + Math.random(), sube: "Taksim Pide"});
     });
-    console.log("Taksim Pide listesi eklendi");
+    console.log("Taksim Pide listesi yenilendi");
   }
+
+  // Taksim Büfe (yoksa ekle)
+  const hasBufe = data.aylar.current.personeller.some(p => p.sube === "Taksim Büfe");
   if (!hasBufe && typeof taksimBufeInit !== "undefined") {
     taksimBufeInit.forEach(p => {
       data.aylar.current.personeller.push({...p, id: Date.now() + Math.random(), sube: "Taksim Büfe"});
