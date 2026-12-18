@@ -459,6 +459,24 @@ function loadMonth() {
     if (!data.subeler.includes(s)) data.subeler.push(s);
   });
 
+
+  // Taksim Pide ve Büfe listelerini ekle (şubede hiç personel yoksa)
+  const ay = getCurrentMonth();
+  const hasPide = data.aylar.current.personeller.some(p => p.sube === "Taksim Pide");
+  const hasBufe = data.aylar.current.personeller.some(p => p.sube === "Taksim Büfe");
+  if (!hasPide && typeof taksimPideInit !== "undefined") {
+    taksimPideInit.forEach(p => {
+      data.aylar.current.personeller.push({...p, id: Date.now() + Math.random(), sube: "Taksim Pide"});
+    });
+    console.log("Taksim Pide listesi eklendi");
+  }
+  if (!hasBufe && typeof taksimBufeInit !== "undefined") {
+    taksimBufeInit.forEach(p => {
+      data.aylar.current.personeller.push({...p, id: Date.now() + Math.random(), sube: "Taksim Büfe"});
+    });
+    console.log("Taksim Büfe listesi eklendi");
+  }
+
   updateSubeSelect();
   renderTable();
   renderSubeList();
@@ -606,6 +624,72 @@ const caddeInit = [
   {ad:"MUHAMMED MUMİN ILGAR", maas:57000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
   {ad:"MÜSLİM KANIKARA", maas:60000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
   {ad:"BAYRAM YETER", maas:65500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+];
+
+const taksimPideInit = [
+  {ad:"ARİF AKÇAY", maas:84000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"SALİH ÇİÇEK", maas:84000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"YILMAZ ATEŞ", maas:87500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"ALİ COŞKUN", maas:87500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"NUMAN TURAN", maas:82500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"AMAN CUMAYEV", maas:80000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"RECEP ÇOBAN", maas:80000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"ADEM ŞİMŞEK", maas:80000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"NİZAM NAİMİ", maas:73000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"FATİH ÇELİK", maas:66000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"EBUBEKİR KORKMAZ", maas:59000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"ARDA ÇETİNKAYA", maas:59000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"MESUT ZAHİT", maas:59000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"NİZAM RAHMANİ (SİGORTASIZ)", maas:52000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"SABIR HOSEYNİ (SİGORTASIZ)", maas:66000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"GAYGISIZ AMANON", maas:52000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"ANNAGELDİ JUMAYEV (SİGORTASIZ)", maas:52000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"KERİM PEKDEMİR (SİGORTASIZ)", maas:45000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"SACİT ERDÖNMEZ", maas:80000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"SERDAR KÖKÇÜ", maas:73000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"RECEP AKÇAY", maas:73000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"GEYLANİ ÇELİK", maas:73000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"KADİR TEMİZ (SİGORTASIZ)", maas:73000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"YAVUZ BALOĞLU", maas:66000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"MURAT TOPÇU", maas:59000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"HAŞİM ATEŞ (SİGORTASIZ)", maas:52000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0}
+];
+
+const taksimBufeInit = [
+  {ad:"OKTAY ATEŞ", maas:86500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"İBRAHİM YANIK", maas:86500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"MUHAMMET AL", maas:86500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"KUDRET AKSOY", maas:75500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"İLHAMİ ATEŞ", maas:87500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"SALİH TERZİ", maas:87500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"SİNAN YAMAN", maas:85000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"FERDİ AKICI", maas:85000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"HABUBİLLAH GÜLBİN", maas:85000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"RAMAZAN YILMAZ", maas:85000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"BAYRAM ATEŞ", maas:82500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"SÜLEYMAN AYBAK", maas:82500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"MENAF ADIBELİ", maas:80000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"MARUF SARIÇİÇEK", maas:80000, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"RECEP PAYDAR (SİGORTASIZ)", maas:77500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"ÖMER ÇİÇEK", maas:75500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"TANJU YANIK", maas:75500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"MUSTAFA BAZARBAŞI", maas:75500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"ÖZGÜR ÖZTÜRK", maas:68500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"MUHAMMET NASIR", maas:68500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"FATİH AKBABA", maas:68500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"ZEKRULLAH KARGAR", maas:61500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"SELAHATTİN TUĞRAN", maas:61500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"GÖKHAN KARAYİĞİT", maas:47500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"YAVUZ KARAYİĞİT", maas:47500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"REŞİT MENGÜÇ", maas:82500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"MUSTAFA ZOR", maas:75500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"HAYATİ SOFUOĞLU", maas:82500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"NECATİ SOFUOĞLU", maas:82500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"EHSAN AZİZİ (SİGORTASIZ)", maas:54500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"HAMİDULLAH (SİGORTASIZ)", maas:54500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"YASER ENSARİ (SİGORTASIZ)", maas:54500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"OMAR REDA", maas:68500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0},
+  {ad:"ABDULLAH ELHACI", maas:68500, gun:0, avans:0, ceza:0, bes:0, haciz:0, borc:0}
 ];
 
 function save() {
